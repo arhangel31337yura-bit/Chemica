@@ -24,9 +24,10 @@ async function openLab() {
   await window.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   if (smokeTest) {
     const ready = await window.webContents.executeJavaScript(`
-      document.querySelectorAll('[data-device]').length === 6 &&
-        document.querySelector('#scene canvas') !== null &&
-        (document.querySelector('[data-device=decay]').click(),
+      document.querySelector('#walk-scene canvas') !== null &&
+        document.querySelector('#room-device').options.length === 18 &&
+        (document.querySelector('[data-tab=lab]').click(),
+         document.querySelector('[data-device=decay]').click(),
          document.querySelector('#sample').options.length === 55)
     `);
     app.exit(ready ? 0 : 1);

@@ -72,7 +72,7 @@ function base(p,tag,detail,width=2.7) {
   sphere(p,.036,mint,width*.38,.18,.771);
 }
 
-function deviceModel(p,id) {
+export function deviceModel(p,id) {
   const effects = [];
   let rotor;
   if(id==='electrolysis') {
@@ -243,6 +243,7 @@ export function createScene(host) {
   renderer.setAnimationLoop(time=>{
     const dt=Math.min(.05,(time-last)/1000);
     last=time;
+    if(!host.clientWidth) return;
     controls.update();
     if(active?.rotor) active.rotor.rotation.y+=dt*(running?8:.28);
     for(const effect of active?.effects ?? []) {

@@ -4,11 +4,43 @@
 <body>
 <header class="top">
   <a class="brand" href="./"><span class="brand-icon">⬡</span> Chemica<span class="brand-dot">.</span></a>
-  <nav aria-label="Разделы"><button data-tab="lab" class="selected">Лаборатория</button><button data-tab="catalog">Каталог веществ</button><button data-tab="journal">Журнал <span id="log-count">0</span></button></nav>
-  <span class="edition">СИМУЛЯТОР / 01</span>
+  <nav aria-label="Разделы"><button data-tab="room" class="selected">Лаборатория</button><button data-tab="lab">Стенд</button><button data-tab="catalog">Каталог веществ</button><button data-tab="journal">Журнал <span id="log-count">0</span></button></nav>
+  <span class="edition">CHEMICA 1.2</span>
 </header>
 <main>
-<section id="lab">
+<section id="room">
+  <div class="page-title"><div><p class="eyebrow"><span></span> СВОБОДНЫЙ РЕЖИМ</p><h1>Химическая лаборатория</h1></div><button id="room-reset" class="outline">↺ &nbsp; Вернуться ко входу</button></div>
+  <div class="room-layout">
+    <section class="room-view panel" aria-label="Лаборатория от первого лица">
+      <div id="walk-scene"></div>
+      <div class="walk-head"><span class="chip"><i></i> ОТ ПЕРВОГО ЛИЦА</span><button id="room-focus" class="chip">Управлять</button></div>
+      <span class="crosshair" aria-hidden="true"></span>
+      <div class="minimap" aria-hidden="true"><div class="map-benches"><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="room-position">▲</b></div>
+      <div class="walk-foot"><span id="station-focus">Подойдите к прибору и наведите на него взгляд</span><button id="use-station" class="chip" disabled>Открыть <kbd>E</kbd></button></div>
+      <div class="walk-controls" aria-label="Управление движением"><button data-move="KeyA" aria-label="Влево">←</button><button data-move="KeyW" aria-label="Вперёд">↑</button><button data-move="KeyS" aria-label="Назад">↓</button><button data-move="KeyD" aria-label="Вправо">→</button></div>
+    </section>
+    <aside class="room-console panel">
+      <label>Прибор<select id="room-device"></select></label>
+      <h2 id="room-device-title"></h2>
+      <p class="description" id="room-device-info"></p>
+      <form id="sandbox-form">
+        <label id="source-field"><span id="source-label">Образец</span><select id="sandbox-source"></select></label>
+        <label id="reagent-field">Раствор<select id="sandbox-reagent"></select></label>
+        <label id="target-field" hidden>Приёмная ёмкость<select id="sandbox-target"></select></label>
+        <label id="amount-field"><span id="amount-label">Объём, мл</span><input id="sandbox-amount" type="number" step=".1" min=".1" max="400" value="50" required></label>
+        <button id="sandbox-run" class="run" type="submit">Добавить раствор</button>
+      </form>
+      <button id="open-bench" class="run" type="button" hidden>Открыть рабочий стенд</button>
+      <p id="sandbox-result" aria-live="polite"></p>
+    </aside>
+  </div>
+  <div class="walk-legend"><span><kbd>WASD</kbd> ходьба</span><span>Мышь или <kbd>←</kbd> <kbd>→</kbd> поворот</span><span><kbd>E</kbd> прибор</span><span><kbd>Esc</kbd> освободить курсор</span></div>
+  <section class="panel samples-panel"><div class="result-head"><h2>Образцы</h2><button id="clear-sample" class="outline">Очистить выбранную ёмкость</button></div><div id="samples"></div>
+  <details class="quick-experiment"><summary>Первый опыт · получить и взвесить осадок</summary>
+    <ol><li>В смесительном столе добавьте в стакан A по 50 мл растворов CaCl₂ и Na₂CO₃.</li><li>В центрифуге выберите стакан A и перенесите надосадочную жидкость в стакан B.</li><li>Высушите осадок в стакане A, затем поставьте его на аналитические весы. Ожидаемая масса сухого CaCO₃ — около 0,50 г.</li></ol>
+  </details></section>
+</section>
+<section id="lab" hidden>
   <div class="page-title"><div><p class="eyebrow"><span></span> ВИРТУАЛЬНАЯ ЛАБОРАТОРИЯ</p><h1>Рабочий стенд</h1></div><button id="reset" class="outline">↺ &nbsp; Сбросить опыт</button></div>
   <div class="workspace">
     <aside class="tools panel"><h2>Оборудование</h2><div id="devices"></div></aside>
@@ -17,9 +49,10 @@
   </div>
   <section class="results panel"><div class="result-head"><h2>Результаты опыта</h2><span id="status" class="status">ОЖИДАНИЕ</span></div><div id="result" aria-live="polite">Задайте параметры и запустите опыт. Здесь появятся уравнения, измерения и графики.</div></section>
 </section>
-<section id="catalog" hidden><div class="page-title"><div><p class="eyebrow"><span></span> СПРАВОЧНИК</p><h1>Каталог веществ</h1></div></div><div class="panel library"><div class="library-head"><div class="filters"><button id="elements-filter" class="selected">Элементы · 118</button><button id="compounds-filter">Соединения</button></div><input id="search" type="search" placeholder="Поиск по названию или формуле" aria-label="Поиск веществ"></div><div id="substances"></div></div></section>
+<section id="catalog" hidden><div class="page-title"><div><p class="eyebrow"><span></span> СПРАВОЧНИК</p><h1>Каталог веществ</h1></div></div><div class="panel library"><div class="library-head"><div class="filters"><button id="elements-filter" class="selected">Элементы · 118</button><button id="compounds-filter">Соединения · 56</button><button id="isotopes-filter">Изотопы · 55</button></div><input id="search" type="search" placeholder="Поиск по названию или формуле" aria-label="Поиск веществ"></div><div id="substances"></div></div></section>
 <section id="journal" hidden><div class="page-title"><div><p class="eyebrow"><span></span> ИСТОРИЯ ИЗМЕРЕНИЙ</p><h1>Журнал опытов</h1></div></div><div class="panel library" id="entries"></div></section>
 </main>
+<dialog id="catalog-detail" class="panel"><div class="result-head"><h2 id="detail-name"></h2><form method="dialog"><button class="outline" aria-label="Закрыть">×</button></form></div><div id="detail-body"></div></dialog>
 <footer><span>CHEMICA / ВИРТУАЛЬНАЯ ЛАБОРАТОРИЯ</span><span>УЧЕБНЫЕ МОДЕЛИ</span></footer>
 <script type="module" src="/src/main.js"></script>
 </body></html>

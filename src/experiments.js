@@ -1,4 +1,6 @@
 import { isotopes } from './isotopes.js';
+import { decayState } from './decay.js';
+export { decayFraction } from './decay.js';
 
 const faraday = 96485.33212;
 const lightSpeed = 299792458;
@@ -9,10 +11,6 @@ export const format = (number, digits = 3) => new Intl.NumberFormat('ru', {
 
 const metric = (label, value, unit = '') => [label, [typeof value === 'number' ? format(value) : value, unit].filter(Boolean).join(' ')];
 const field = (key, label, value, min, max, step = 'any') => ({ key, label, value, min, max, step });
-export function decayFraction(halfLives) {
-  return 2 ** -halfLives;
-}
-
 export const devices = [
   {
     id: 'electrolysis', icon: 'ϟ', title: 'Электролизёр', description: 'Разложение воды электрическим током. Измерьте выход водорода и кислорода.',
@@ -45,13 +43,14 @@ export const devices = [
   {
     id:'decay',icon:'☢︎',title:'Ускоритель распада',description:'Ускорьте время симуляции и наблюдайте изменение состава образца.',
     samples:Object.fromEntries(Object.entries(isotopes).map(([id,isotope]) => [id, `${isotope.label} · ${isotope.parent}`])),
-    fields:[field('periods','Время, периодов полураспада',3,.05,30),field('quantity','Начальное число ядер',1000000,1e3,1e12,1),field('speed','Темп, периодов за секунду',1,.25,20)],
+    fields:[field('periods','Время, периодов полураспада',3,.05,30),field('quantity','Начальное число ядер',1000000,1,1e12,1),field('speed','Темп, периодов за секунду',1,.25,20)],
     run(sample,{periods,quantity}) {
       const isotope = isotopes[sample];
-      const remaining = quantity * decayFraction(periods);
-      return {equation:`${isotope.parent} → ${isotope.daughter} · ${isotope.emission}`,
-        note:`Период полураспада — ${isotope.period}. Показаны средние по экспоненциальной модели. Ускоряется время наблюдения. Показаны продукты указанных ветвей первого перехода.`,
-        periods,metrics:[metric('Осталось',remaining,'ядер'),metric('Распалось',quantity - remaining,'ядер'),metric('Активность',Math.LN2 * remaining / isotope.halfLife,'Бк')]};
+      const state = decayState(sample, periods, quantity);
+      return {equation:state.equation,
+        note:`Период полураспада — ${isotope.period}. Средние значения по экспоненциальной модели. Дочерняя активность учитывает только включённые в модель переходы.`,
+        periods, sample, quantity, products:state.products,
+        metrics:[metric('Ожидается исходных ядер',state.remaining,'ядер'),metric('Ожидается распадов исходных ядер',state.changed),metric('Активность исходного изотопа',state.activity,'Бк')]};
     }
   },
   {

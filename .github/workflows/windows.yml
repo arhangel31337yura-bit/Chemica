@@ -58,6 +58,6 @@ jobs:
           VERSION: ${{ github.ref_name }}
         run: |
           gh release create "$VERSION" Chemica-Windows-x64.zip \
-            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
             --title "Chemica $VERSION — Windows 11" \
-            --notes 'Распакуйте Chemica-Windows-x64.zip и откройте Chemica.exe. В ускорителе распада доступно 55 радиоактивных изотопов.'
+            --notes 'Распакуйте Chemica-Windows-x64.zip и откройте Chemica.exe. Описание изменений приведено ниже.'

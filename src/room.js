@@ -1,0 +1,322 @@
+import * as T from 'three';
+import { deviceModel } from './scene.js';
+
+const surfaces = {
+  floor: 0x344442, wall: 0x415853, steel: 0x78918c, bench: 0x253d3a,
+  dark: 0x182925, teal: 0x4ab4a1, porcelain: 0xbbd8d0, yellow: 0xedb96a
+};
+const colors = Object.fromEntries(Object.entries(surfaces).map(([name, color]) => [name, new T.MeshStandardMaterial({ color, roughness: .71 })]));
+const glow = new T.MeshBasicMaterial({ color: 0xc3ffe8 });
+const windowPane = new T.MeshBasicMaterial({ color: 0xa2c8ce });
+const glass = new T.MeshPhysicalMaterial({color:0xb6ebde,transparent:true,opacity:.27,depthWrite:false,roughness:.16});
+const obstacles = [
+  { x:-4.6, z:-3.8, w:4.7, d:1.55, name:'МОКРАЯ ХИМИЯ' },
+  { x: 4.6, z:-3.8, w:4.7, d:1.55, name:'РАЗДЕЛЕНИЕ' },
+  { x:-4.6, z: .2, w:4.7, d:1.55, name:'ИЗМЕРЕНИЯ' },
+  { x: 4.6, z: .2, w:4.7, d:1.55, name:'ФИЗИЧЕСКАЯ ХИМИЯ' },
+  { x:-4.6, z: 4.2, w:4.7, d:1.55, name:'ИЗЛУЧЕНИЕ И ПУЧКИ' },
+  { x: 4.6, z: 4.2, w:4.7, d:1.55, name:'РАСТВОРЫ' }
+];
+const layout = [
+  ['mixer','pipette','cylinder','stirrer'],
+  ['separator','filter','evaporator','dryer'],
+  ['balance','conductivity','turbidity','refractometer'],
+  ['electrolysis','centrifuge','heater'],
+  ['decay','accelerator'],
+  ['titration']
+];
+
+function shape(parent, geometry, material, x, y, z) {
+  const mesh = new T.Mesh(geometry,material);
+  mesh.position.set(x,y,z);
+  if (!material.transparent) {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+  }
+  parent.add(mesh);
+  return mesh;
+}
+const box=(parent,w,h,d,material,x,y,z)=>shape(parent,new T.BoxGeometry(w,h,d),material,x,y,z);
+const cylinder=(parent,rt,rb,h,material,x,y,z,open=false)=>shape(parent,new T.CylinderGeometry(rt,rb,h,32,1,open),material,x,y,z);
+const ring=(parent,r,thickness,material,x,y,z)=>shape(parent,new T.TorusGeometry(r,thickness,8,28),material,x,y,z);
+
+function sign(parent, text, x, y, z, width) {
+  const canvas=document.createElement('canvas');
+  canvas.width=1024;
+  canvas.height=192;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#192e2a';
+  ctx.fillRect(0,0,1024,192);
+  ctx.strokeStyle='#4a746b';
+  ctx.lineWidth=7;
+  ctx.strokeRect(4,4,1016,184);
+  ctx.fillStyle='#baf5df';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.font='700 63px system-ui';
+  ctx.fillText(text,512,96,950);
+  const texture=new T.CanvasTexture(canvas);
+  texture.colorSpace=T.SRGBColorSpace;
+  shape(parent,new T.PlaneGeometry(width,width*192/1024),new T.MeshBasicMaterial({map:texture}),x,y,z);
+}
+
+function instrument(parent, id) {
+  const { dark,steel,teal,porcelain,yellow }=colors;
+  if (id==='separator') return deviceModel(parent,'centrifuge');
+  if (['mixer','cylinder','stirrer','pipette'].includes(id)) {
+    box(parent,1.3,.14,.82,id==='stirrer'?dark:steel,0,.07,0);
+    for(const x of [-.38,0,.38]){
+      const tall=id==='cylinder'?1.0:.52;
+      if(id==='pipette') {
+        const pipette=cylinder(parent,.04,.021,.88,porcelain,x,.62,0);
+        pipette.rotation.z=-.42;
+        cylinder(parent,.07,.07,.19,x===0?yellow:teal,x+.13,1.02,0).rotation.z=-.42;
+      } else {
+        const vessel=cylinder(parent,.14,.14,tall,glass,x,.14+tall/2,0,true);
+        vessel.renderOrder=2;
+        ring(parent,.14,.012,porcelain,x,.14+tall,0).rotation.x=Math.PI/2;
+        cylinder(parent,.129,.129,tall*.34,teal,x,.14+tall*.17,0);
+      }
+    }
+    return;
+  }
+  if(id==='filter'){
+    box(parent,1.25,.13,.8,dark,0,.065,0);
+    cylinder(parent,.042,.042,1.26,steel,-.49,.73,-.16);
+    cylinder(parent,.31,.05,.37,glass,.17,.97,0,true).renderOrder=2;
+    cylinder(parent,.05,.05,.16,glass,.17,.69,0);
+    cylinder(parent,.15,.31,.4,glass,.17,.34,0,true).renderOrder=2;
+    ring(parent,.31,.019,steel,.17,1.17,0).rotation.x=Math.PI/2;
+    return;
+  }
+  if(id==='dryer'){
+    box(parent,1.43,1.22,1,dark,0,.61,0);
+    box(parent,1.25,.85,.07,steel,0,.58,.52);
+    box(parent,.85,.56,.035,glass,0,.58,.565);
+    box(parent,.1,.47,.12,porcelain,.56,.58,.62);
+    box(parent,.37,.09,.04,glow,0,1.12,.52);
+    return;
+  }
+  box(parent,1.4,.28,.84,dark,0,.14,0);
+  box(parent,.42,.072,.028,glow,.19,.15,.427);
+  if(id==='balance'||id==='evaporator'){
+    box(parent,1.06,.07,.71,steel,0,.32,0);
+    cylinder(parent,.31,.19,.13,porcelain,0,.43,0);
+    if(id==='balance') {
+      box(parent,1.06,.51,.71,glass,0,.63,0).renderOrder=2;
+      for(const x of [-.53,.53]) box(parent,.025,.51,.025,steel,x,.63,.36);
+    }
+    return;
+  }
+  box(parent,1,.48,.67,steel,0,.52,-.08);
+  box(parent,.68,.26,.025,dark,-.02,.54,.265);
+  box(parent,.38,.06,.025,teal,-.08,.56,.28);
+  cylinder(parent,.13,.13,.32,glass,.5,.5,.29,true).renderOrder=2;
+  cylinder(parent,.038,.038,.33,porcelain,.5,.7,.29);
+}
+
+export function createRoom(host, devices, tools, callbacks) {
+  const all = new Map([...devices.map(device=>[device.id,device.title]),...tools.map(tool=>[tool.id,tool.name])]);
+  const scene=new T.Scene();
+  scene.background=new T.Color(0x273b38);
+  scene.fog=new T.Fog(0x273b38,14,30);
+  const camera=new T.PerspectiveCamera(67,1,.06,36);
+  camera.rotation.order='YXZ';
+  camera.position.set(0,1.68,6.65);
+
+  const renderer=new T.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+  renderer.toneMapping=T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.38;
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFShadowMap;
+  const canvas=renderer.domElement;
+  canvas.tabIndex=0;
+  canvas.setAttribute('aria-label','3D-лаборатория. WASD для ходьбы, стрелки для поворота, E для взаимодействия.');
+  host.append(canvas);
+  scene.add(new T.HemisphereLight(0xc9f6ec,0x405652,2));
+  const overhead=new T.DirectionalLight(0xe4f6ed,2.1);
+  overhead.position.set(3,8,5);
+  overhead.castShadow=true;
+  overhead.shadow.mapSize.set(1024,1024);
+  Object.assign(overhead.shadow.camera,{left:-10,right:10,top:10,bottom:-10});
+  overhead.shadow.normalBias=.04;
+  scene.add(overhead);
+  box(scene,17,.19,16,colors.floor,0,-.10,0);
+  const grid=new T.GridHelper(16,16,0x61746a,0x4f6059);
+  grid.position.y=.008;
+  scene.add(grid);
+  for(const x of [-8.05,8.05]) {
+    box(scene,.18,4,16,colors.wall,x,2,0);
+    box(scene,.21,.10,16,colors.teal,x,.43,0);
+    for(let z=-6;z<=6;z+=2) box(scene,.22,4,.038,colors.dark,x,2,z);
+  }
+  for(const z of [-8.04,8.04]){
+    box(scene,16,4,.18,colors.wall,0,2,z);
+    box(scene,16,.10,.21,colors.teal,0,.43,z);
+  }
+  const ceiling=box(scene,16,.16,16,colors.steel,0,4.1,0);
+  ceiling.castShadow=false;
+  ceiling.receiveShadow=false;
+  for(const x of [-4.6,0,4.6]){
+    for(const z of [-5,0,5]){
+      box(scene,3.8,.075,.36,colors.steel,x,3.96,z);
+      box(scene,3.62,.02,.28,glow,x,3.912,z);
+    }
+  }
+  for(let x=-6;x<=6;x+=3) {
+    box(scene,2.54,1.63,.045,colors.dark,x,2.47,-7.924);
+    box(scene,2.38,1.47,.05,windowPane,x,2.47,-7.894);
+    for(const offset of [-.39,.39]) box(scene,.07,1.48,.055,colors.steel,x+offset,2.47,-7.86);
+  }
+  sign(scene,'CHEMICA  /  ЛАБОРАТОРИЯ',0,1.14,-7.84,4.3);
+  const interactables=[];
+  const samplesAtBench=[];
+  for(const [index,bench] of obstacles.entries()){
+    const stand=new T.Group();
+    stand.position.set(bench.x,0,bench.z);
+    scene.add(stand);
+    box(stand,bench.w,.13,bench.d,colors.bench,0,.94,0);
+    box(stand,bench.w-.28,.64,bench.d-.22,colors.steel,0,.43,0);
+    for(const x of [-1.52,0,1.52]){
+      box(stand,1.43,.57,.055,colors.dark,x,.45,.695);
+      box(stand,.33,.041,.045,colors.steel,x,.63,.735);
+    }
+    sign(stand,bench.name,0,.88,.787,2);
+    const ids=layout[index];
+    ids.forEach((id,slot)=>{
+      const x=(slot-(ids.length-1)/2)*(ids.length===4?1.12:1.37);
+      const group=new T.Group();
+      group.position.set(x,1.01,0);
+      group.scale.setScalar(ids.length===4?.57:.68);
+      stand.add(group);
+      if(tools.some(tool=>tool.id===id)) instrument(group,id);
+      else {
+        const model=deviceModel(group,id);
+        for(const effect of model.effects) effect.part.visible=effect.kind==='decay';
+      }
+      sign(stand,all.get(id),x,1.12,.72,.93);
+      interactables.push({id,name:all.get(id),position:new T.Vector3(bench.x+x,1.42,bench.z+.48)});
+    });
+    if(index===0){
+      for(let i=0;i<6;i++) {
+        const x=-1.69+i*.20;
+        const vessel=cylinder(stand,.064,.064,.19,glass,x,1.115,-.53,true);
+        vessel.renderOrder=2;
+        const mat=new T.MeshStandardMaterial({color:0x72cedb});
+        const fill=cylinder(stand,.06,.06,.15,mat,x,1.025,-.53);
+        const deposit=cylinder(stand,.061,.061,.038,colors.porcelain,x,1.031,-.53);
+        samplesAtBench.push({fill,mat,deposit});
+      }
+    }
+  }
+  renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.needsUpdate=true;
+  const pressed=new Set();
+  const movement = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+  const aim=new T.Vector3();
+  const offset=new T.Vector3();
+  let active=false, last=0, focusStation, dragging;
+  function reset(){
+    camera.position.set(0,1.68,6.65);
+    camera.rotation.set(-.065,0,0);
+    pressed.clear();
+  }
+  reset();
+
+  function eligible(x,z){
+    return Math.abs(x)<7.69 && Math.abs(z)<7.69 && !obstacles.some(bench=>
+      Math.abs(x-bench.x)<bench.w/2+.24 && Math.abs(z-bench.z)<bench.d/2+.24
+    );
+  }
+  function selectedStation(){
+    camera.getWorldDirection(aim);
+    let best;
+    let score=.91;
+    for(const station of interactables){
+      offset.subVectors(station.position,camera.position);
+      const distance=offset.length();
+      if(distance>3) continue;
+      const alignment=offset.dot(aim)/distance;
+      if(alignment>score){best=station;score=alignment;}
+    }
+    return best;
+  }
+  function interact(){
+    const station=selectedStation();
+    if(station){
+      if(document.pointerLockElement===canvas) document.exitPointerLock();
+      pressed.clear();
+      callbacks.open(station.id);
+    }
+  }
+  function look(dx,dy){
+    camera.rotation.y-=dx*.0023;
+    camera.rotation.x=T.MathUtils.clamp(camera.rotation.x-dy*.0023,-1.34,1.34);
+  }
+  canvas.addEventListener('pointerdown',event=>{
+    canvas.focus();
+    dragging={x:event.clientX,y:event.clientY};
+    if(event.pointerType==='mouse' && document.pointerLockElement!==canvas){
+      canvas.requestPointerLock?.()?.catch(()=>{});
+    } else if(event.pointerType!=='mouse') canvas.setPointerCapture(event.pointerId);
+  });
+  document.addEventListener('pointermove',event=>{
+    if(!active)return;
+    if(document.pointerLockElement===canvas) look(event.movementX,event.movementY);
+    else if(dragging){look(event.clientX-dragging.x,event.clientY-dragging.y);dragging={x:event.clientX,y:event.clientY};}
+  });
+  document.addEventListener('pointerup',()=>{dragging=null;});
+  document.addEventListener('pointercancel',()=>{dragging=null;});
+  window.addEventListener('blur',()=>pressed.clear());
+  document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==canvas) pressed.clear();});
+  document.addEventListener('keydown',event=>{
+    if(!active || (document.activeElement!==canvas && document.activeElement!==document.body && document.pointerLockElement!==canvas)) return;
+    if(movement.has(event.code)){
+      pressed.add(event.code);
+      event.preventDefault();
+    } else if(event.code==='KeyE'&&!event.repeat) interact();
+  });
+  document.addEventListener('keyup',event=>pressed.delete(event.code));
+  new ResizeObserver(()=>{
+    const {clientWidth:w,clientHeight:h}=host;
+    if(!w||!h) return;
+    camera.aspect=w/h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w,h,false);
+  }).observe(host);
+  renderer.setAnimationLoop(time=>{
+    const dt=Math.min(.05,(time-last)/1000);
+    last=time;
+    if(!active)return;
+    const turn=Number(pressed.has('ArrowLeft'))-Number(pressed.has('ArrowRight'));
+    camera.rotation.y+=turn*dt*1.7;
+    const front=Number(pressed.has('KeyW')||pressed.has('ArrowUp'))-Number(pressed.has('KeyS')||pressed.has('ArrowDown'));
+    const strafe=Number(pressed.has('KeyD'))-Number(pressed.has('KeyA'));
+    const speed=3.1*dt/Math.max(1,Math.hypot(front,strafe));
+    const yaw=camera.rotation.y;
+    const x=camera.position.x+(Math.cos(yaw)*strafe-Math.sin(yaw)*front)*speed;
+    const z=camera.position.z+(-Math.sin(yaw)*strafe-Math.cos(yaw)*front)*speed;
+    if(eligible(x,camera.position.z))camera.position.x=x;
+    if(eligible(camera.position.x,z))camera.position.z=z;
+    const target=selectedStation();
+    if(target!==focusStation){focusStation=target;callbacks.focus(target);}
+    callbacks.location(camera.position,camera.rotation.y);
+    renderer.render(scene,camera);
+  });
+  return {
+    active(value){active=value;if(!value){pressed.clear();if(document.pointerLockElement===canvas) document.exitPointerLock();}},
+    reset, interact,
+    move(code,on){if(on)pressed.add(code);else pressed.delete(code);},
+    samples(items){
+      items.forEach((item,index)=>{
+        const {fill,mat,deposit}=samplesAtBench[index];
+        fill.visible=item.volume>0;
+        fill.scale.y=Math.max(.02,item.volume/item.capacity);
+        fill.position.y=1.02+.075*fill.scale.y;
+        mat.color.set(item.color);
+        deposit.visible=item.mass>0&&item.settled;
+      });
+    }
+  };
+}
