@@ -1,0 +1,30 @@
+{
+  "name": "chemica",
+  "version": "1.1.0",
+  "description": "",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "start": "electron .",
+    "package:win": "npm run build && node desktop/package-win.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arhangel31337yura-bit/Chemica.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/arhangel31337yura-bit/Chemica/issues"
+  },
+  "homepage": "https://github.com/arhangel31337yura-bit/Chemica#readme",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.6.2",
+    "vite": "^7.3.8"
+  },
+  "productName": "Chemica",
+  "main": "desktop/main.cjs"
+}

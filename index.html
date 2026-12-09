@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#101718"><title>Chemica — 3D-лаборатория</title></head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><span class="brand-icon">⬡</span> Chemica<span class="brand-dot">.</span></a>
+  <nav aria-label="Разделы"><button data-tab="lab" class="selected">Лаборатория</button><button data-tab="catalog">Каталог веществ</button><button data-tab="journal">Журнал <span id="log-count">0</span></button></nav>
+  <span class="edition">СИМУЛЯТОР / 01</span>
+</header>
+<main>
+<section id="lab">
+  <div class="page-title"><div><p class="eyebrow"><span></span> ВИРТУАЛЬНАЯ ЛАБОРАТОРИЯ</p><h1>Рабочий стенд</h1></div><button id="reset" class="outline">↺ &nbsp; Сбросить опыт</button></div>
+  <div class="workspace">
+    <aside class="tools panel"><h2>Оборудование</h2><div id="devices"></div></aside>
+    <section class="viewport panel" aria-label="Интерактивная 3D-сцена"><div id="scene"></div><div class="scene-head"><div class="chip"><i></i> 3D / ПЕРСПЕКТИВА</div><button id="camera" class="chip" aria-label="Сбросить камеру" title="Сбросить камеру">⌖</button></div><div class="scene-foot"><span>Перетаскивание · вращение</span><span>Колесо · масштаб</span></div></section>
+    <aside class="setup panel"><p class="eyebrow">ПАРАМЕТРЫ ОПЫТА</p><h2 id="device-title"></h2><p id="description" class="description"></p><form id="experiment"><label>Образец<select id="sample"></select></label><div id="parameter-fields"></div><button class="run" type="submit">▸ &nbsp; Запустить опыт</button></form></aside>
+  </div>
+  <section class="results panel"><div class="result-head"><h2>Результаты опыта</h2><span id="status" class="status">ОЖИДАНИЕ</span></div><div id="result" aria-live="polite">Задайте параметры и запустите опыт. Здесь появятся уравнения, измерения и графики.</div></section>
+</section>
+<section id="catalog" hidden><div class="page-title"><div><p class="eyebrow"><span></span> СПРАВОЧНИК</p><h1>Каталог веществ</h1></div></div><div class="panel library"><div class="library-head"><div class="filters"><button id="elements-filter" class="selected">Элементы · 118</button><button id="compounds-filter">Соединения</button></div><input id="search" type="search" placeholder="Поиск по названию или формуле" aria-label="Поиск веществ"></div><div id="substances"></div></div></section>
+<section id="journal" hidden><div class="page-title"><div><p class="eyebrow"><span></span> ИСТОРИЯ ИЗМЕРЕНИЙ</p><h1>Журнал опытов</h1></div></div><div class="panel library" id="entries"></div></section>
+</main>
+<footer><span>CHEMICA / ВИРТУАЛЬНАЯ ЛАБОРАТОРИЯ</span><span>УЧЕБНЫЕ МОДЕЛИ</span></footer>
+<script type="module" src="/src/main.js"></script>
+</body></html>

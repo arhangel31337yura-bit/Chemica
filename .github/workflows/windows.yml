@@ -1,0 +1,41 @@
+name: Chemica for Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm run package:win
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          $process = Start-Process .\release\Chemica-win32-x64\Chemica.exe -ArgumentList '--smoke-test','--use-angle=swiftshader','--enable-unsafe-swiftshader' -PassThru
+          if (-not $process.WaitForExit(60000)) {
+            Stop-Process -Id $process.Id -Force
+            throw 'Chemica did not finish its smoke test.'
+          }
+          if ($process.ExitCode -ne 0) { exit $process.ExitCode }
+      - name: Create portable ZIP
+        shell: pwsh
+        run: Compress-Archive -Path release/Chemica-win32-x64 -DestinationPath release/Chemica-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chemica-Windows-x64
+          path: release/Chemica-Windows-x64.zip
+          if-no-files-found: error
