@@ -25,8 +25,10 @@ async function openLab() {
   if (smokeTest) {
     const ready = await window.webContents.executeJavaScript(`
       document.querySelector('#walk-scene canvas') !== null &&
+        document.querySelector('header button, header nav') === null &&
         document.querySelector('#room-device').options.length === 18 &&
-        (document.querySelector('[data-tab=lab]').click(),
+        (document.querySelector('#section-menu summary').click(),
+         document.querySelector('#section-menu [data-tab=lab]').click(),
          document.querySelector('[data-device=decay]').click(),
          document.querySelector('#sample').options.length === 55)
     `);

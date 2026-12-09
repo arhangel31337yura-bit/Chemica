@@ -1,13 +1,17 @@
 import * as T from 'three';
 import { deviceModel } from './scene.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { applyReflections, brushedMetal, terrazzo } from './surfaces.js';
+import mountainView from './assets/alpine-dawn.webp';
 
 const surfaces = {
-  floor: 0x344442, wall: 0x415853, steel: 0x78918c, bench: 0x253d3a,
-  dark: 0x182925, teal: 0x4ab4a1, porcelain: 0xbbd8d0, yellow: 0xedb96a
+  wall: 0x4d6371, steel: 0x879ba4, bench: 0x26373e,
+  dark: 0x15232c, teal: 0x287a7d, porcelain: 0xd5e5e8, yellow: 0xe9aa5b, cabinetry: 0x25424b, rubber: 0x252e34, ceiling: 0x54636e
 };
 const colors = Object.fromEntries(Object.entries(surfaces).map(([name, color]) => [name, new T.MeshStandardMaterial({ color, roughness: .71 })]));
 const glow = new T.MeshBasicMaterial({ color: 0xc3ffe8 });
-const windowPane = new T.MeshBasicMaterial({ color: 0xa2c8ce });
+const warmGlow = new T.MeshBasicMaterial({ color: 0xffd5a1 });
+const glazing = new T.MeshPhysicalMaterial({color:0xb8ced8,transparent:true,opacity:.08,roughness:.08,metalness:.1,depthWrite:false});
 const glass = new T.MeshPhysicalMaterial({color:0xb6ebde,transparent:true,opacity:.27,depthWrite:false,roughness:.16});
 const obstacles = [
   { x:-4.6, z:-3.8, w:4.7, d:1.55, name:'МОКРАЯ ХИМИЯ' },
@@ -17,6 +21,7 @@ const obstacles = [
   { x:-4.6, z: 4.2, w:4.7, d:1.55, name:'ИЗЛУЧЕНИЕ И ПУЧКИ' },
   { x: 4.6, z: 4.2, w:4.7, d:1.55, name:'РАСТВОРЫ' }
 ];
+const collisions = [...obstacles, ...[-6.92,6.92].map(x=>({x,z:-6.84,w:1.35,d:.84}))];
 const layout = [
   ['mixer','pipette','cylinder','stirrer'],
   ['separator','filter','evaporator','dryer'],
@@ -38,6 +43,7 @@ function shape(parent, geometry, material, x, y, z) {
 }
 const box=(parent,w,h,d,material,x,y,z)=>shape(parent,new T.BoxGeometry(w,h,d),material,x,y,z);
 const cylinder=(parent,rt,rb,h,material,x,y,z,open=false)=>shape(parent,new T.CylinderGeometry(rt,rb,h,32,1,open),material,x,y,z);
+const rounded=(parent,w,h,d,r,material,x,y,z)=>shape(parent,new RoundedBoxGeometry(w,h,d,2,r),material,x,y,z);
 const ring=(parent,r,thickness,material,x,y,z)=>shape(parent,new T.TorusGeometry(r,thickness,8,28),material,x,y,z);
 
 function sign(parent, text, x, y, z, width) {
@@ -45,19 +51,20 @@ function sign(parent, text, x, y, z, width) {
   canvas.width=1024;
   canvas.height=192;
   const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#192e2a';
+  ctx.fillStyle='#17282e';
   ctx.fillRect(0,0,1024,192);
-  ctx.strokeStyle='#4a746b';
+  ctx.strokeStyle='#537e8b';
   ctx.lineWidth=7;
   ctx.strokeRect(4,4,1016,184);
-  ctx.fillStyle='#baf5df';
+  ctx.fillStyle='#d5eff2';
   ctx.textAlign='center';
   ctx.textBaseline='middle';
   ctx.font='700 63px system-ui';
   ctx.fillText(text,512,96,950);
   const texture=new T.CanvasTexture(canvas);
   texture.colorSpace=T.SRGBColorSpace;
-  shape(parent,new T.PlaneGeometry(width,width*192/1024),new T.MeshBasicMaterial({map:texture}),x,y,z);
+  const label=shape(parent,new T.PlaneGeometry(width,width*192/1024),new T.MeshBasicMaterial({map:texture}),x,y,z);
+  label.castShadow=false;
 }
 
 function instrument(parent, id) {
@@ -126,61 +133,112 @@ export function createRoom(host, devices, tools, callbacks) {
 
   const renderer=new T.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
-  renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.38;
+  renderer.toneMapping=T.AgXToneMapping;
+  renderer.toneMappingExposure=1.12;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFShadowMap;
   const canvas=renderer.domElement;
   canvas.tabIndex=0;
   canvas.setAttribute('aria-label','3D-лаборатория. WASD для ходьбы, стрелки для поворота, E для взаимодействия.');
   host.append(canvas);
-  scene.add(new T.HemisphereLight(0xc9f6ec,0x405652,2));
-  const overhead=new T.DirectionalLight(0xe4f6ed,2.1);
-  overhead.position.set(3,8,5);
+  applyReflections(renderer,scene);
+
+  scene.add(new T.HemisphereLight(0xc4e4ff,0x65595b,1.12));
+  const overhead=new T.DirectionalLight(0xffbb87,2.65);
+  overhead.position.set(-6,7,-11);
+  overhead.target.position.set(1,0,3);
   overhead.castShadow=true;
-  overhead.shadow.mapSize.set(1024,1024);
+  overhead.shadow.mapSize.set(2048,2048);
   Object.assign(overhead.shadow.camera,{left:-10,right:10,top:10,bottom:-10});
-  overhead.shadow.normalBias=.04;
-  scene.add(overhead);
-  box(scene,17,.19,16,colors.floor,0,-.10,0);
-  const grid=new T.GridHelper(16,16,0x61746a,0x4f6059);
-  grid.position.y=.008;
-  scene.add(grid);
+  overhead.shadow.normalBias=.028;
+  overhead.shadow.bias=-.00015;
+  scene.add(overhead,overhead.target);
+  const trim=brushedMetal();
+  const floor=shape(scene,new T.PlaneGeometry(16,16),terrazzo(),0,0,0);
+  floor.rotation.x=-Math.PI/2;
+  floor.castShadow=false;
   for(const x of [-8.05,8.05]) {
-    box(scene,.18,4,16,colors.wall,x,2,0);
-    box(scene,.21,.10,16,colors.teal,x,.43,0);
-    for(let z=-6;z<=6;z+=2) box(scene,.22,4,.038,colors.dark,x,2,z);
-  }
-  for(const z of [-8.04,8.04]){
-    box(scene,16,4,.18,colors.wall,0,2,z);
-    box(scene,16,.10,.21,colors.teal,0,.43,z);
-  }
-  const ceiling=box(scene,16,.16,16,colors.steel,0,4.1,0);
-  ceiling.castShadow=false;
-  ceiling.receiveShadow=false;
-  for(const x of [-4.6,0,4.6]){
-    for(const z of [-5,0,5]){
-      box(scene,3.8,.075,.36,colors.steel,x,3.96,z);
-      box(scene,3.62,.02,.28,glow,x,3.912,z);
+    const wall=box(scene,.18,4,16,colors.wall,x,2,0);
+    wall.castShadow=false;
+    box(scene,.24,.13,16,colors.dark,x,.11,0);
+    box(scene,.245,.031,16,colors.teal,x,.89,0);
+    for(let z=-6;z<=6;z+=2) {
+      box(scene,.23,4,.028,colors.dark,x,2,z).castShadow=false;
     }
   }
-  for(let x=-6;x<=6;x+=3) {
-    box(scene,2.54,1.63,.045,colors.dark,x,2.47,-7.924);
-    box(scene,2.38,1.47,.05,windowPane,x,2.47,-7.894);
-    for(const offset of [-.39,.39]) box(scene,.07,1.48,.055,colors.steel,x+offset,2.47,-7.86);
+  box(scene,16,4,.18,colors.wall,0,2,8.04).castShadow=false;
+  box(scene,16,1.65,.18,colors.wall,0,.825,-8.04);
+  box(scene,16,.54,.18,colors.wall,0,3.73,-8.04);
+  for(const x of [-7.65,-4.5,-1.5,1.5,4.5,7.65]) {
+    const width=Math.abs(x)>7?.7:.53;
+    box(scene,width,1.81,.18,colors.wall,x,2.555,-8.04);
   }
-  sign(scene,'CHEMICA  /  ЛАБОРАТОРИЯ',0,1.14,-7.84,4.3);
+  for(const z of [-8.04,8.04]) box(scene,16,.14,.23,colors.dark,0,.1,z);
+  const panorama=new T.TextureLoader().load(mountainView);
+  panorama.colorSpace=T.SRGBColorSpace;
+  const landscape=shape(scene,new T.PlaneGeometry(33,13),new T.MeshBasicMaterial({
+    map:panorama,color:0xdfecf3,toneMapped:false,fog:false
+  }),0,4.18,-11.8);
+  landscape.castShadow=false;
+  landscape.receiveShadow=false;
+  const ceiling=box(scene,16,.16,16,colors.ceiling,0,4.1,0);
+  ceiling.castShadow=false;
+  ceiling.receiveShadow=false;
+  for(const z of [-6,-2,2,6]){
+    box(scene,16,.11,.08,colors.dark,0,3.98,z).castShadow=false;
+  }
+  for(const x of [-4.6,0,4.6]){
+    for(const z of [-5,0,5]){
+      rounded(scene,3.8,.11,.45,.045,trim,x,3.89,z);
+      box(scene,3.53,.022,.27,z===-5?warmGlow:glow,x,3.83,z).castShadow=false;
+      for(const end of [-1.76,1.76]) box(scene,.035,.16,.035,colors.dark,x+end,3.98,z);
+    }
+  }
+  for(const [x,z] of [[-5,-3],[5,-3],[-5,3],[5,3]]){
+    const fixture=new T.PointLight(0xc5e9ff,15,7);
+    fixture.position.set(x,3.58,z);
+    scene.add(fixture);
+  }
+  for(let x=-6;x<=6;x+=3) {
+    shape(scene,new T.PlaneGeometry(2.48,1.72),glazing,x,2.55,-7.8).renderOrder=1;
+    for(const offset of [-1.25,0,1.25]) box(scene,.075,1.77,.08,trim,x+offset,2.55,-7.755);
+    box(scene,2.71,.095,.33,colors.porcelain,x,1.65,-7.75);
+    box(scene,2.55,.064,.075,trim,x,3.42,-7.755);
+  }
+  for(const side of [-1,1]) {
+    const cabinetX=side*6.92;
+    rounded(scene,1.27,1.13,.77,.038,colors.cabinetry,cabinetX,.565,-6.84);
+    rounded(scene,1.35,.085,.84,.026,colors.porcelain,cabinetX,1.16,-6.84);
+    for(const offset of [-.29,.29]) {
+      rounded(scene,.1,.036,.065,.012,trim,cabinetX+offset,.93,-6.42);
+      cylinder(scene,.088,.104,.29,side===-1?colors.yellow:colors.teal,cabinetX+offset,1.34,-6.82);
+      cylinder(scene,.057,.057,.072,colors.dark,cabinetX+offset,1.51,-6.82);
+    }
+  }
+  sign(scene,'CHEMICA  /  ЛАБОРАТОРИЯ',0,1.15,-7.84,4.25);
+  for(const x of [-2.06,2.06]) {
+    box(scene,.027,.0015,14.4,colors.teal,x,.002,.1).castShadow=false;
+    for(const z of [-5.7,-1.7,2.3,6.3]) box(scene,.16,.0016,.43,colors.yellow,x,.003,z).castShadow=false;
+  }
   const interactables=[];
   const samplesAtBench=[];
   for(const [index,bench] of obstacles.entries()){
     const stand=new T.Group();
     stand.position.set(bench.x,0,bench.z);
     scene.add(stand);
-    box(stand,bench.w,.13,bench.d,colors.bench,0,.94,0);
-    box(stand,bench.w-.28,.64,bench.d-.22,colors.steel,0,.43,0);
+    rounded(stand,bench.w,.12,bench.d,.035,colors.bench,0,.946,0);
+    rounded(stand,bench.w-.08,.035,bench.d-.055,.015,trim,0,.883,0);
+    rounded(stand,bench.w-.30,.74,bench.d-.22,.028,colors.cabinetry,0,.443,0);
+    box(stand,bench.w-.48,.13,bench.d-.42,colors.rubber,0,.077,0);
     for(const x of [-1.52,0,1.52]){
-      box(stand,1.43,.57,.055,colors.dark,x,.45,.695);
-      box(stand,.33,.041,.045,colors.steel,x,.63,.735);
+      for (const z of [-.692,.692]) {
+        rounded(stand,1.43,.57,.047,.012,colors.dark,x,.455,z);
+        const drawerZ=z+Math.sign(z)*.027;
+        for(const y of [.34,.59]) {
+          rounded(stand,1.37,.235,.034,.012,colors.cabinetry,x,y,drawerZ);
+          rounded(stand,.31,.033,.065,.012,trim,x,y+.059,drawerZ+Math.sign(z)*.039);
+        }
+      }
     }
     sign(stand,bench.name,0,.88,.787,2);
     const ids=layout[index];
@@ -198,6 +256,13 @@ export function createRoom(host, devices, tools, callbacks) {
       sign(stand,all.get(id),x,1.12,.72,.93);
       interactables.push({id,name:all.get(id),position:new T.Vector3(bench.x+x,1.42,bench.z+.48)});
     });
+    for(const x of [-2.03,2.03]){
+      rounded(stand,.29,.035,.35,.01,colors.rubber,x,1.015,-.36);
+      const hue=index%3===0?colors.yellow:index%3===1?colors.teal:colors.porcelain;
+      cylinder(stand,.071,.089,.215,hue,x,1.143,-.36);
+      cylinder(stand,.047,.047,.058,colors.dark,x,1.28,-.36);
+      rounded(stand,.095,.071,.012,.008,colors.porcelain,x,1.151,-.274);
+    }
     if(index===0){
       for(let i=0;i<6;i++) {
         const x=-1.69+i*.20;
@@ -225,7 +290,7 @@ export function createRoom(host, devices, tools, callbacks) {
   reset();
 
   function eligible(x,z){
-    return Math.abs(x)<7.69 && Math.abs(z)<7.69 && !obstacles.some(bench=>
+    return Math.abs(x)<7.69 && Math.abs(z)<7.69 && !collisions.some(bench=>
       Math.abs(x-bench.x)<bench.w/2+.24 && Math.abs(z-bench.z)<bench.d/2+.24
     );
   }

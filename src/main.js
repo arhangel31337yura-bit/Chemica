@@ -304,7 +304,20 @@ function activateTab(id) {
   room?.active(id==='room');
 }
 
-for(const button of document.querySelectorAll('[data-tab]')) button.onclick=()=>activateTab(button.dataset.tab);
+const sectionMenu=$('section-menu');
+for(const button of sectionMenu.querySelectorAll('[data-tab]')) {
+  button.onclick=()=>{
+    activateTab(button.dataset.tab);
+    sectionMenu.open=false;
+    sectionMenu.querySelector('summary').focus({preventScroll:true});
+  };
+}
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&sectionMenu.open) {
+    sectionMenu.open=false;
+    sectionMenu.querySelector('summary').focus({preventScroll:true});
+  }
+});
 
 function setCatalog(value) {
   catalog=value;

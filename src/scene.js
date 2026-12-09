@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { applyReflections, brushedMetal } from './surfaces.js';
 
 const material = (color, roughness=.55, metalness=.22) => new T.MeshStandardMaterial({color,roughness,metalness});
 const paint = material(0x405554);
@@ -162,8 +163,8 @@ export function createScene(host) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.75));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFShadowMap;
-  renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.35;
+  renderer.toneMapping=T.AgXToneMapping;
+  renderer.toneMappingExposure=1.18;
   host.append(renderer.domElement);
   const controls=new OrbitControls(camera,renderer.domElement);
   controls.enableDamping=true;
@@ -177,20 +178,20 @@ export function createScene(host) {
     controls.update();
   }
   reset();
-  scene.add(new T.HemisphereLight(0xc9f4f4,0x354143,2.35));
-  const key=new T.DirectionalLight(0xfaf5e2,3.8);
+  scene.add(new T.HemisphereLight(0xc1e3ff,0x475159,1.35));
+  const key=new T.DirectionalLight(0xffdfbb,2.85);
   key.position.set(-3,6,4);
   key.castShadow=true;
   key.shadow.mapSize.set(1024,1024);
   key.shadow.normalBias=.035;
   scene.add(key);
-  const rim=new T.PointLight(0x60dbda,61,13);
+  const rim=new T.PointLight(0x68d8f6,49,13);
   rim.position.set(1,3,-3);
   scene.add(rim);
 
-  const bench=material(0x2d4142,.68);
+  const bench=material(0x334a54,.5);
   rounded(scene,5.7,.21,3.15,.065,bench,0,-.125,.03);
-  rounded(scene,5.59,.12,3,.035,dark,0,-.28,.03);
+  rounded(scene,5.59,.12,3,.035,brushedMetal(),0,-.28,.03);
   for(const x of [-2.49,2.49]) for(const z of [-1.25,1.25]) box(scene,.16,2.3,.16,paint,x,-1.47,z);
   for(let i=0;i<21;i++) box(scene,.019,.004,i%5===0?.085:.047,alloy,-2.5+i*.25,-.016,1.51);
   const floorGrid=new T.GridHelper(40,40,0x345358,0x294144);
@@ -207,6 +208,7 @@ export function createScene(host) {
     cylinder(scene,r*.9,h*.44,water,x,.84+h*.22,-3.02);
   }
 
+  let reflectionsReady=false;
   let model;
   let active;
   let running=false;
@@ -244,6 +246,10 @@ export function createScene(host) {
     const dt=Math.min(.05,(time-last)/1000);
     last=time;
     if(!host.clientWidth) return;
+    if(!reflectionsReady){
+      applyReflections(renderer,scene);
+      reflectionsReady=true;
+    }
     controls.update();
     if(active?.rotor) active.rotor.rotation.y+=dt*(running?8:.28);
     for(const effect of active?.effects ?? []) {
