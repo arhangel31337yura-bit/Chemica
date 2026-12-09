@@ -18,7 +18,9 @@ const packages = await packager({
   overwrite: true,
   asar: true,
   prune: false,
-  win32metadata: { FileDescription: 'Chemica', ProductName: 'Chemica' },
-  ignore: location => !/^[/\\](?:package\.json$|dist(?:[/\\]|$)|desktop$|desktop[/\\]main\.cjs$)/.test(location)
+  ...(process.platform === 'win32' && {
+    win32metadata: { FileDescription: 'Chemica', ProductName: 'Chemica' }
+  }),
+  ignore: location => Boolean(location) && !/^[/\\](?:package\.json$|dist(?:[/\\]|$)|desktop$|desktop[/\\]main\.cjs$)/.test(location)
 });
 console.log(packages.join('\n'));
